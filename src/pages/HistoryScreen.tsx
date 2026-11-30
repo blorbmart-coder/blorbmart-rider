@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { HandCoins, MapPin, RotateCw, Store, XCircle } from 'lucide-react'
 import { errorMessage, riderApi, type Delivery } from '../lib/api'
 import { Button, Card, Chip, EmptyState, IconBadge, Money, Skeleton } from '../components/ui'
@@ -14,11 +15,19 @@ import { timeAgo } from '../lib/format'
  * do — until they try to spend it.
  */
 function DeliveryRow({ delivery }: { delivery: Delivery }) {
+  const navigate = useNavigate()
   const cancelled = delivery.status === 'cancelled'
   const earnings = delivery.settledEarnings ?? delivery.payout?.earnings ?? 0
+  const openDetails = () => navigate(`/delivery/${delivery.id}`)
 
   return (
-    <li className="py-3.5">
+    <li
+      className="py-3.5 cursor-pointer active:opacity-70 -mx-4 px-4"
+      role="button"
+      tabIndex={0}
+      onClick={openDetails}
+      onKeyDown={(event) => event.key === 'Enter' && openDetails()}
+    >
       <div className="flex items-start gap-3">
         <IconBadge
           icon={cancelled ? XCircle : Store}
