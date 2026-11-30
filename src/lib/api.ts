@@ -109,6 +109,8 @@ export interface Rider {
   } | null
   vehicleType?: VehicleType | null
   plateNumber?: string | null
+  /** Where this rider usually starts from. No live GPS fix until they go online. */
+  homeLocation?: { latitude: number; longitude: number } | null
   documents?: { idType: string; idNumber: string; fullName?: string | null; selfieUrl?: string | null; idImageUrl?: string | null } | null
   onboardingStep: OnboardingStep
   onboardingComplete: boolean
@@ -417,6 +419,10 @@ export const riderApi = {
 
   saveStep: (step: OnboardingStep, payload: Record<string, unknown>) =>
     unwrap<Rider>(api.post(`/api/rider/onboarding/${step}`, payload)),
+
+  /** `homeLocation: null` clears it. */
+  updateProfile: (updates: { homeLocation?: { latitude: number; longitude: number } | null }) =>
+    unwrap<Rider>(api.patch('/api/rider/me', updates)),
 
   /** Opens (or resumes) a Didit ID check; send the rider to `url`. */
   startDidit: (returnTo: '/onboarding' | '/account') =>

@@ -10,6 +10,7 @@ import {
   FileText,
   GraduationCap,
   HandCoins,
+  Home,
   Hourglass,
   LifeBuoy,
   Lock,
@@ -24,7 +25,7 @@ import {
 import { riderApi, type Rider } from '../lib/api'
 import { useRider } from '../contexts/RiderContext'
 import { useInstalled } from '../hooks/usePresence'
-import { Button, Card, Chip, IconBadge, Money, ProgressBar, Row } from '../components/ui'
+import { Button, Card, Chip, IconBadge, Money, ProgressBar, Row, Sheet } from '../components/ui'
 import { BrandMark, GlowField } from '../components/art'
 import { initials, money } from '../lib/format'
 import { EmergencyContactSheet, SosSheet, VerificationSheet } from '../components/Safety'
@@ -73,6 +74,38 @@ export default function AccountScreen() {
 
   const { data: earnings } = useQuery({ queryKey: ['earnings'], queryFn: riderApi.earnings })
   const sourcing = rider?.sourcing
+
+  const [homeSheetOpen, setHomeSheetOpen] = useState(false)
+  const [savingHome, setSavingHome] = useState(false)
+  const setHomeLocation = useCallback(() => {
+    if (savingHome) return
+    if (!navigator.geolocation) {
+      toast.error('Your browser cannot share location here.')
+      return
+    }
+    setSavingHome(true)
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const updated = await riderApi.updateProfile({
+            homeLocation: { latitude: position.coords.latitude, longitude: position.coords.longitude },
+          })
+          setRider(updated)
+          setHomeSheetOpen(false)
+          toast.success('Home location saved')
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : 'Could not save your location')
+        } finally {
+          setSavingHome(false)
+        }
+      },
+      () => {
+        toast.error('Could not get your location. Check location permission and try again.')
+        setSavingHome(false)
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    )
+  }, [savingHome, setRider])
 
   return (
     <div>
@@ -195,6 +228,13 @@ export default function AccountScreen() {
           <Row icon={Bike} label="Vehicle" value={VEHICLE_LABEL[rider?.vehicleType ?? ''] ?? 'Not set'} />
           <div className="h-px bg-line-soft mx-4" />
           <Row icon={GraduationCap} label="School" value={rider?.campus?.school ?? 'Not set'} />
+          <div className="h-px bg-line-soft mx-4" />
+          <Row
+            icon={Home}
+            label="Home location"
+            value={rider?.homeLocation ? 'Set · tap to update' : 'Not set'}
+            onClick={() => setHomeSheetOpen(true)}
+          />
           {identityVerificationEnabled && rider && (
             <>
               <div className="h-px bg-line-soft mx-4" />
@@ -279,6 +319,24 @@ export default function AccountScreen() {
       <EmergencyContactSheet open={contactOpen} onClose={() => setContactOpen(false)} />
       <SosSheet open={sosOpen} onClose={() => setSosOpen(false)} coords={null} />
       <LegalViewer doc={legal} onClose={closeLegal} />
+
+      <Sheet open={homeSheetOpen} onClose={() => setHomeSheetOpen(false)} title="Set home location">
+        <p className="text-[15px] text-ink-soft leading-relaxed">
+          Stand where you actually start your day — your house, hostel, or usual spot — then confirm. We use this
+          to show you jobs near where you really are before you go online, instead of guessing.
+        </p>
+        <Button
+          variant="volt"
+          size="lg"
+          fullWidth
+          className="mt-5"
+          icon={Home}
+          loading={savingHome}
+          onClick={setHomeLocation}
+        >
+          I&rsquo;m here — save it
+        </Button>
+      </Sheet>
     </div>
   )
 }
