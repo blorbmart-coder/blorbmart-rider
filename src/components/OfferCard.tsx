@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, Bike, CalendarClock, Carrot, ChefHat, Package, Timer, X, Zap } from 'lucide-react'
-import { Button, Card, Chip, Money, cn } from './ui'
+import { ArrowRight, Bike, CalendarClock, Carrot, ChefHat, MapPin, Package, Timer, X, Zap } from 'lucide-react'
+import { Button, Card, Chip, Money, Sheet, cn } from './ui'
 import { countdown, distance, secondsUntil, toDate, travelTime } from '../lib/format'
 import type { Offer, VehicleType } from '../lib/api'
 
@@ -31,6 +31,7 @@ export default function OfferCard({
   onDecline: () => void
   accepting: boolean
 }) {
+  const [showDetails, setShowDetails] = useState(false)
   const [unlockIn, setUnlockIn] = useState(() => secondsUntil(offer.sourcingUnlocksAt))
   const [expiresIn, setExpiresIn] = useState(() => secondsUntil(offer.expiresAt))
 
@@ -81,7 +82,8 @@ export default function OfferCard({
       <Card
         variant="solid"
         glow={urgent ? 'ember' : undefined}
-        className="overflow-hidden transition-shadow duration-500"
+        onClick={() => setShowDetails(true)}
+        className="overflow-hidden transition-shadow duration-500 cursor-pointer"
       >
         {lifeLeft !== null && (
           <div className="h-[3px] bg-line" aria-hidden>
@@ -226,7 +228,7 @@ export default function OfferCard({
           </div>
         )}
 
-        <div className="flex items-center gap-2 px-3 pb-3">
+        <div className="flex items-center gap-2 px-3 pb-3" onClick={(event) => event.stopPropagation()}>
           {/* Declining is as plain as accepting: a labelled button, not a
               quiet "Skip" that looked like it did nothing. */}
           <Button variant="danger" size="md" icon={X} onClick={onDecline} disabled={accepting} className="px-4">
@@ -245,6 +247,51 @@ export default function OfferCard({
           </Button>
         </div>
       </Card>
+
+      <Sheet open={showDetails} onClose={() => setShowDetails(false)} title="Job details">
+        <div className="px-5 pb-6 space-y-5">
+          <div className="rounded-2xl bg-raised border border-line p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <MapPin className="w-5 h-5 text-iris-light mt-0.5 shrink-0" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint">Pick up</p>
+                <p className="font-bold text-[16px]">{offer.pickup.storeName}</p>
+                {offer.pickup.area && <p className="text-[13px] text-ink-faint">{offer.pickup.area}</p>}
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <MapPin className="w-5 h-5 text-ember mt-0.5 shrink-0" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint">Drop off area</p>
+                <p className="font-bold text-[16px]">{offer.dropoff.area || 'Nearby'}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-raised border border-line p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint">Your earning</p>
+              <Money amount={market ? offer.payout.maxEarnings : offer.payout.deliveryEarning} size="lg" tone="volt" />
+            </div>
+            <div className="rounded-2xl bg-raised border border-line p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint">Distance</p>
+              <p className="font-display text-[22px] font-bold">{km || 'Not available'}</p>
+              {eta && <p className="text-[12px] text-ink-faint">About {eta}</p>}
+            </div>
+          </div>
+
+          <div className="space-y-2 text-[14px]">
+            <div className="flex justify-between gap-4"><span className="text-ink-faint">Items</span><span className="font-semibold">{offer.itemCount}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink-faint">Customer delivery fee</span><Money amount={offer.deliveryFee} size="sm" /></div>
+            {offer.itemSummary?.length > 0 && <div className="flex justify-between gap-4"><span className="text-ink-faint">Order contents</span><span className="font-semibold text-right">{offer.itemSummary.join(' · ')}</span></div>}
+            {offer.deliverByLabel && <div className="flex justify-between gap-4"><span className="text-ink-faint">Deliver by</span><span className="font-semibold">{offer.deliverByLabel}</span></div>}
+          </div>
+
+          <Button variant="volt" fullWidth onClick={() => { setShowDetails(false); onAccept() }} disabled={marketBlocked} loading={accepting} iconRight={ArrowRight}>
+            Accept job
+          </Button>
+        </div>
+      </Sheet>
     </motion.div>
   )
 }
