@@ -1,6 +1,6 @@
-# Blorbmart Rider
+# Blorbmart Rider  
 
-The rider side of Blorbmart — an installable PWA for students who deliver
+The rider side of Blorbmart — an installable PWA for students and non students who deliver
 orders around campus. Android and iOS, no app store.
 
 ## Run
