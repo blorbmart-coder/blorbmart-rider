@@ -97,14 +97,35 @@ export const initials = (name: string | null | undefined) =>
     .join('') || 'R'
 
 /**
+ * True on an iPhone or iPad — including an iPad reporting as "MacIntel" with
+ * a touchscreen, which is how Safari has identified iPadOS since 13.
+ */
+const isIOS = () =>
+  typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+
+/**
  * Opens the phone's own map app for turn-by-turn directions.
  *
  * Deliberately not an embedded map: a rider needs their real navigation app
  * with voice guidance while the phone is in a pocket or on a mount, and an
  * in-app map that cannot speak is worse than useless on the road.
+ *
+ * iPhones get Apple Maps' own link, which opens the app that is already on
+ * every iPhone with no install and real turn-by-turn — a plain
+ * google.com/maps link just opens as a webpage in Safari there. Everyone
+ * else keeps the Google Maps link, which Android hands to the Maps app
+ * itself when it's installed.
  */
 export const directionsUrl = (lat: number | null, lng: number | null) => {
   if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  if (isIOS()) {
+    // dirflg=d (driving) reads closest to a bike/motorcycle route here —
+    // Apple Maps has no two-wheeler mode, and walking (w) badly underestimates
+    // a rider covering the same ground on a bike.
+    return `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=d`
+  }
   // The `destination` param on this URL scheme only accepts a plain
   // "lat,lng" pair or an address — not the old `lat,lng(label)` marker
   // syntax from Maps' `q=` links. Tacking a name on here turned the whole
