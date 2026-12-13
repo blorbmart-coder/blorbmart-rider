@@ -103,10 +103,13 @@ export const initials = (name: string | null | undefined) =>
  * with voice guidance while the phone is in a pocket or on a mount, and an
  * in-app map that cannot speak is worse than useless on the road.
  */
-export const directionsUrl = (lat: number | null, lng: number | null, label?: string) => {
+export const directionsUrl = (lat: number | null, lng: number | null) => {
   if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null
-  const query = encodeURIComponent(label ? `${lat},${lng}(${label})` : `${lat},${lng}`)
-  return `https://www.google.com/maps/dir/?api=1&destination=${query}`
+  // The `destination` param on this URL scheme only accepts a plain
+  // "lat,lng" pair or an address — not the old `lat,lng(label)` marker
+  // syntax from Maps' `q=` links. Tacking a name on here turned the whole
+  // destination into an unresolvable search string and broke navigation.
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
 }
 
 export const telUrl = (phone: string | null | undefined) =>

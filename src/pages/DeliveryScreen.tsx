@@ -296,8 +296,8 @@ export default function DeliveryScreen() {
   const market = Boolean(delivery.pickup.isMarket)
   const paid = Number(delivery.cashPaidAmount || 0) > 0
   const progress = progressFor(delivery)
-  const storeDirections = directionsUrl(delivery.pickup.latitude, delivery.pickup.longitude, delivery.pickup.storeName)
-  const dropDirections = directionsUrl(delivery.dropoff.latitude, delivery.dropoff.longitude, delivery.dropoff.name)
+  const storeDirections = directionsUrl(delivery.pickup.latitude, delivery.pickup.longitude)
+  const dropDirections = directionsUrl(delivery.dropoff.latitude, delivery.dropoff.longitude)
 
   // Only offered once the restaurant's window has genuinely lapsed. The
   // server re-checks this anyway; hiding it early keeps the rider from
